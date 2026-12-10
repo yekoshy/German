@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gedichte-Trainer</title>
+    <style>
+        /* --- THEME & GRUNDLAGEN --- */
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap');
+
+        :root {
+            --bg-color: #f0f8ff;
+            --primary: #4CAF50;
+            --secondary: #2196F3;
+            --accent: #FF9800;
+            --syl1: #000080; /* Dunkelblau für 1. Silbe */
+            --syl2: #b22222; /* Dunkelrot für 2. Silbe */
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Quicksand', 'Comic Sans MS', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 { color: var(--secondary); font-size: 2.5rem; margin-bottom: 10px; }
+
+        #poem-author { color: #777; font-size: 1.2rem; margin: 0 0 5px 0; font-style: italic; }
+        #story-title { color: var(--accent); font-size: 2.2rem; margin-top: 0; margin-bottom: 15px; }
+
+        /* --- KINDER TIPP BOX --- */
+        .kid-tip {
+            background-color: #e8f5e9;
+            border: 3px dashed var(--primary);
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 0 auto 25px auto;
+            max-width: 650px;
+            font-size: 1.2rem;
+            line-height: 1.5;
+            text-align: left;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .kid-tip h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #1b5e20;
+            font-size: 1.4rem;
+        }
+
+        /* --- BEDIENFELD --- */
+        .controls-area {
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin: 0 auto 30px auto;
+            max-width: 650px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        #timer { font-size: 1.5rem; color: #666; font-weight: bold; margin: 0; }
+
+        /* --- BUTTONS --- */
+        button {
+            font-family: inherit;
+            font-size: 1.2rem;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s, background-color 0.2s;
+            font-weight: bold;
+        }
+        button:hover { transform: scale(1.05); }
+        .btn-story {
+            background-color: white;
+            color: var(--secondary);
+            border: 3px solid var(--secondary);
+            display: block;
+            margin: 15px auto;
+            width: 85%;
+            max-width: 450px;
+            padding: 15px;
+        }
+        .btn-story small { display: block; color: #777; font-size: 0.95rem; margin-top: 4px; font-weight: normal; }
+        .btn-start { background-color: var(--primary); color: white; }
+        .btn-stop { background-color: #f44336; color: white; }
+        .btn-back { background-color: #9e9e9e; color: white; }
+        .btn-listen { background-color: #9C27B0; color: white; }
+        .btn-memory { background-color: #FF9800; color: white; }
+        .btn-memory.active-mode { background-color: #e65100; box-shadow: inset 0 3px 6px rgba(0,0,0,0.25); }
+
+        /* --- SEITEN (PAGES) --- */
+        .page { display: none; max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .page.active { display: block; }
+
+        /* --- LESE-BEREICH --- */
+        #text-container { margin-top: 20px; }
+
+        .stanza {
+            margin-bottom: 32px;
+            padding: 15px 20px;
+            background-color: #fafafa;
+            border-radius: 20px;
+            border-left: 6px solid var(--secondary);
+        }
+
+        .story-line {
+            font-size: 30px;
+            line-height: 2.2;
+            margin: 6px 0;
+            text-align: left;
+            padding: 4px 6px;
+            border-bottom: 1px dashed #e5e5e5;
+        }
+        .story-line:last-child { border-bottom: none; }
+
+        /* Silben & Wörter */
+        .word { display: inline-block; margin-right: 10px; padding: 2px 6px; border-radius: 8px; transition: all 0.2s; cursor: pointer; }
+        .syl-0 { color: var(--syl1); }
+        .syl-1 { color: var(--syl2); }
+        .punctuation-dash { display: inline-block; margin-right: 10px; color: #555; }
+
+        /* Hervorhebungen */
+        .word.active { background-color: #fff59d; border-bottom: 4px solid var(--accent); transform: scale(1.08); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .word.read { background-color: #c8e6c9; opacity: 0.9; }
+        .word.wrong { background-color: #ffcdd2; color: #c62828 !important; text-decoration: underline; }
+
+        /* Auswendig-Modus (versteckt ungelesene Wörter) */
+        .memory-hidden .word:not(.read):not(.wrong) {
+            background-color: #eceff1;
+            border-bottom: 3px dashed #90a4ae;
+        }
+        .memory-hidden .word:not(.read):not(.wrong) span {
+            color: transparent !important;
+            user-select: none;
+        }
+        .memory-hidden .word.active:not(.read) {
+            background-color: #fff59d;
+            border-bottom: 4px solid var(--accent);
+        }
+
+        /* --- WÖRTERBUCH --- */
+        #dictionary { margin-top: 40px; background: #e3f2fd; padding: 20px; border-radius: 15px; text-align: left; }
+        #dictionary h3 { margin-top: 0; color: var(--secondary); }
+        .dict-entry { margin-bottom: 10px; font-size: 1.2rem; }
+        .dict-word { font-weight: bold; color: var(--syl1); }
+
+        /* --- ERGEBNISSE --- */
+        #score-display { font-size: 2.3rem; margin: 20px 0; }
+        .stars { font-size: 4rem; color: #FFD700; margin-bottom: 20px; }
+
+        @media (max-width: 600px) {
+            .story-line { font-size: 24px; line-height: 2.0; }
+            .stanza { padding: 10px 12px; }
+            button { font-size: 1.05rem; padding: 10px 16px; }
+            .kid-tip { font-size: 1.05rem; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HAUPTMENÜ -->
+    <div id="menu-page" class="page active">
+        <h1>🎈 Gedichte-Trainer 🎈</h1>
+        <p style="font-size: 1.2rem;">Wähle ein Gedicht aus und übe Lesen und Auswendiglernen!</p>
+        <div id="story-buttons"></div>
+    </div>
+
+    <!-- LESE-SEITE -->
+    <div id="reader-page" class="page">
+        <p id="poem-author"></p>
+        <h2 id="story-title">Titel</h2>
+
+        <!-- KINDERGERECHTER TIPP -->
+        <div class="kid-tip">
+            <h3>💡 Tipps für dich!</h3>
+            <p>
+                <b>1.</b> Sollte das Mikrofon ein Wort mal nicht verstehen, kannst du einfach <b>mit dem Finger auf das nächste Wort tippen</b>!<br>
+                <b>2.</b> Wenn du das Gedicht schon fast kannst, drücke auf <b>🙈 Auswendig üben</b> – dann verstecken sich die Wörter, bis du sie sagst oder antippst!
+            </p>
+        </div>
+
+        <!-- BEDIENFELD -->
+        <div class="controls-area">
+            <div id="timer">⏱️ Zeit: <span id="time">0</span> s</div>
+            <div class="button-group">
+                <button id="btn-listen" class="btn-listen" onclick="toggleTTS()">🔊 Vorhören</button>
+                <button id="btn-start" class="btn-start">🎤 Starten</button>
+                <button id="btn-stop" class="btn-stop" style="display:none;">⏹️ Fertig!</button>
+                <button id="btn-memory" class="btn-memory" onclick="toggleMemoryMode()">🙈 Auswendig üben</button>
+                <button class="btn-back" onclick="showPage('menu-page')">🏠 Zurück</button>
+            </div>
+        </div>
+
+        <!-- TEXT -->
+        <div id="text-container"></div>
+
+        <!-- WÖRTERBUCH -->
+        <div id="dictionary">
+            <h3>📖 Wörterbuch</h3>
+            <div id="dict-content"></div>
+        </div>
+    </div>
+
+    <!-- ERGEBNIS-SEITE -->
+    <div id="result-page" class="page">
+        <h1>Super gemacht! 🎉</h1>
+        <div id="score-display"></div>
+        <div id="stars-display" class="stars"></div>
+        <p style="font-size: 1.5rem;">Übungszeit: <b id="result-time">0</b> Sekunden.</p>
+        <br>
+        <div class="button-group">
+            <button class="btn-start" onclick="replayPoem()">🔄 Nochmal üben</button>
+            <button class="btn-back" onclick="showPage('menu-page')">🏠 Zurück zum Menü</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATEN DER GEDICHTE ---
+        const poems = [
+            {
+                id: 1,
+                title: "Frau Holle ❄️",
+                author: "Wintergedicht",
+                stanzas: [
+                    [
+                        "Frau Hol-le, die schüt-telt ih-re Bet-ten aus,",
+                        "fällt blit-ze-wei-ßer Schnee he-raus,",
+                        "so vie-le Flöck-chen oh-ne Zahl,",
+                        "so vie-le Flöck-chen auf ein-mal."
+                    ],
+                    [
+                        "Frau Hol-le, Frau Hol-le, die guckt zu ih-rem Haus hi-naus.",
+                        "Wie sieht die Welt so präch-tig aus!",
+                        "Da kommt ein ar-mes Mäg-de-lein,",
+                        "das ruft sie zu sich he-rein."
+                    ],
+                    [
+                        "Frau Hol-le, Frau Hol-le, die schüt-telt mit dem Mäg-de-lein",
+                        "Viel blit-ze-wei-ße Flöck-chen fein.",
+                        "Da freu-en sich die Kin-der sehr.",
+                        "Die bei-den schüt-teln im-mer mehr."
+                    ]
+                ],
+                dict: {
+                    "blitzeweiß": "So strahlend weiß wie frisch gefallener Schnee.",
+                    "ohne Zahl": "So unglaublich viele, dass man sie gar nicht zählen kann.",
+                    "prächtig": "Wunderschön und herrlich anzusehen.",
+                    "Mägdelein": "Ein altes Wort für ein junges Mädchen."
+                }
+            },
+            {
+                id: 2,
+                title: "Die Enten laufen Schlittschuh 🦆",
+                author: "Christian Morgenstern",
+                stanzas: [
+                    [
+                        "Die En-ten lau-fen Schlitt-schuh",
+                        "auf ih-rem klei-nen Teich.",
+                        "Wo ha-ben sie denn die Schlitt-schuh her –",
+                        "sie sind doch gar nicht reich?"
+                    ],
+                    [
+                        "Wo ha-ben sie denn die Schlitt-schuh her?",
+                        "Wo-her?",
+                        "Vom Schlitt-schuh-schmied!",
+                        "Der hat sie ih-nen ge-schenkt, weißt du,",
+                        "für ein En-ten-schnat-ter-lied."
+                    ]
+                ],
+                dict: {
+                    "Teich": "Ein kleiner See, auf dem oft Enten schwimmen.",
+                    "Schlittschuhschmied": "Ein Handwerker aus der Fantasie, der Schlittschuhe herstellt.",
+                    "Entenschnatterlied": "Ein lustiges Lied aus dem Quaken und Schnattern der Enten."
+                }
+            },
+            {
+                id: 3,
+                title: "Die drei Spatzen 🐦",
+                author: "Christian Morgenstern",
+                stanzas: [
+                    [
+                        "In ei-nem lee-ren Ha-sel-strauch,",
+                        "da sit-zen drei Spat-zen, Bauch an Bauch.",
+                        "Der E-rich rechts und links der Franz",
+                        "und mit-ten-drin der fre-che Hans.",
+                        "Sie ha-ben die Au-gen zu, ganz zu,",
+                        "und o-ben-drü-ber, da schneit es, hu!"
+                    ],
+                    [
+                        "Sie rü-cken zu-sam-men dicht an dicht,",
+                        "so warm wie Hans hat's nie-mand nicht.",
+                        "Sie hör'n al-le drei ih-rer Herz-lein Ge-poch.",
+                        "Und wenn sie nicht weg sind, so sit-zen sie noch."
+                    ]
+                ],
+                dict: {
+                    "Haselstrauch": "Ein Busch, an dem Haselnüsse wachsen. Im Winter hat er keine Blätter.",
+                    "obendrüber": "Hoch oben über ihren Köpfen in der Luft.",
+                    "Gepoch": "Das leise, gleichmäßige Klopfen ihrer kleinen Herzen."
+                }
+            },
+            {
+                id: 4,
+                title: "Der Bratapfel 🍎",
+                author: "Volksgut",
+                stanzas: [
+                    [
+                        "Kin-der, kommt und ra-tet,",
+                        "was im O-fen bra-tet!",
+                        "Hört, wies knallt und zischt.",
+                        "Bald wird er auf-ge-tischt,",
+                        "der Zip-fel, der Zap-fel,",
+                        "der Kip-fel, der Kap-fel,",
+                        "der gelb-ro-te Ap-fel."
+                    ],
+                    [
+                        "Kin-der, lauft schnel-ler,",
+                        "holt ei-nen Tel-ler,",
+                        "holt ei-ne Ga-bel!",
+                        "Sperrt auf den Schna-bel",
+                        "Für den Zip-fel, der Zap-fel,",
+                        "den Kip-fel, den Kap-fel,",
+                        "den gold-brau-nen Ap-fel."
+                    ],
+                    [
+                        "Sie pus-ten und prus-ten,",
+                        "sie gu-cken und schlu-cken,",
+                        "sie schnal-zen und schme-cken,",
+                        "sie le-cken und schle-cken",
+                        "den Zip-fel, den Zap-fel,",
+                        "den Kip-fel, den Kap-fel,",
+                        "den knusp-ri-gen Ap-fel."
+                    ]
+                ],
+                dict: {
+                    "aufgetischt": "Auf den Tisch gestellt, damit alle essen können.",
+                    "Zipfel, Zapfel, Kipfel, Kapfel": "Lustige Reimwörter für den leckeren Bratapfel.",
+                    "prusten": "Laut pusten, wenn etwas noch ganz heiß ist.",
+                    "schnalzen": "Mit der Zunge ein fröhliches Geräusch machen, weil es so gut schmeckt."
+                }
+            }
+        ];
+
+        // Wörter, bei denen die Spracherkennung mehrere Varianten liefern kann
+        const speechAliases = {
+            "hats": ["hats", "hat's", "hat", "es"],
+            "hörn": ["hörn", "hör'n", "hören"],
+            "wies": ["wies", "wie's", "wie"]
+        };
+
+        // Globale Variablen
+        let currentPoem = null;
+        let wordElements = [];
+        let currentWordIndex = -1;
+        let isReadingActive = false;
+        let isMemoryMode = false;
+
+        let currentActiveLine = null;
+        let ttsCurrentWordIndex = -1;
+
+        let timerInterval;
+        let secondsElapsed = 0;
+
+        let recognition = null;
+        let isRecognizing = false;
+        let isTTSPlaying = false;
+
+        let ttsFallbackInterval = null;
+        let ttsBoundaryFired = false;
+
+        // --- INITIALISIERUNG ---
+        window.addEventListener('DOMContentLoaded', () => {
+            const menuContainer = document.getElementById('story-buttons');
+            if (menuContainer) {
+                poems.forEach(poem => {
+                    let btn = document.createElement('button');
+                    btn.className = 'btn-story';
+                    btn.innerHTML = `${poem.title}<small>${poem.author}</small>`;
+                    btn.onclick = () => loadPoem(poem);
+                    menuContainer.appendChild(btn);
+                });
+            }
+        });
+
+        window.showPage = function(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            stopAllAudio();
+            stopReading();
+        };
+
+        window.replayPoem = function() {
+            if (currentPoem) loadPoem(currentPoem);
+        };
+
+        // --- AUSWENDIG-MODUS UMSCHALTEN ---
+        window.toggleMemoryMode = function() {
+            isMemoryMode = !isMemoryMode;
+            const container = document.getElementById('text-container');
+            const btn = document.getElementById('btn-memory');
+
+            if (isMemoryMode) {
+                container.classList.add('memory-hidden');
+                btn.classList.add('active-mode');
+                btn.innerHTML = '👀 Text zeigen';
+            } else {
+                container.classList.remove('memory-hidden');
+                btn.classList.remove('active-mode');
+                btn.innerHTML = '🙈 Auswendig üben';
+            }
+        };
+
+        // --- GEDICHT LADEN ---
+        window.loadPoem = function(poem) {
+            currentPoem = poem;
+            document.getElementById('poem-author').innerText = poem.author || '';
+            document.getElementById('story-title').innerText = poem.title;
+            currentActiveLine = null;
+
+            window.ttsText = "";
+            window.ttsWordMap = [];
+
+            const container = document.getElementById('text-container');
+            container.innerHTML = '';
+            container.classList.remove('memory-hidden');
+            isMemoryMode = false;
+            const memBtn = document.getElementById('btn-memory');
+            memBtn.classList.remove('active-mode');
+            memBtn.innerHTML = '🙈 Auswendig üben';
+
+            wordElements = [];
+            let globalWordIndex = 0;
+
+            poem.stanzas.forEach((stanza) => {
+                let stanzaDiv = document.createElement('div');
+                stanzaDiv.className = 'stanza';
+
+                stanza.forEach((line) => {
+                    let lineDiv = document.createElement('div');
+                    lineDiv.className = 'story-line';
+
+                    let tokens = line.split(' ');
+                    tokens.forEach(token => {
+                        // Alleinstehender Gedankenstrich (z. B. "her –") wird nicht als Lesewort gezählt
+                        if (token === '–' || token === '-') {
+                            let dashSpan = document.createElement('span');
+                            dashSpan.className = 'punctuation-dash';
+                            dashSpan.innerText = token;
+                            lineDiv.appendChild(dashSpan);
+                            window.ttsText += ", ";
+                            return;
+                        }
+
+                        // Führende und schließende Satzzeichen sauber trennen (Apostroph im Wort bleibt!)
+                        let match = token.match(/^([„"'(]*)(.*?)([.,!?:;“"')]*)$/);
+                        let leadPunc = match ? match[1] : '';
+                        let coreWord = match ? match[2] : token;
+                        let trailPunc = match ? match[3] : '';
+
+                        let cleanWordForTTS = coreWord.replace(/-/g, '') + trailPunc;
+                        window.ttsWordMap.push({
+                            charIndex: window.ttsText.length,
+                            wordIndex: globalWordIndex
+                        });
+                        window.ttsText += leadPunc + cleanWordForTTS + " ";
+
+                        let wordSpan = document.createElement('span');
+                        wordSpan.className = 'word';
+                        wordSpan.dataset.index = globalWordIndex;
+                        wordSpan.dataset.clean = coreWord.replace(/-/g, '').replace(/'/g, '').toLowerCase();
+
+                        if (leadPunc) {
+                            let pSpan = document.createElement('span');
+                            pSpan.innerText = leadPunc;
+                            wordSpan.appendChild(pSpan);
+                        }
+
+                        let syllables = coreWord.split('-');
+                        syllables.forEach((syl, i) => {
+                            let sylSpan = document.createElement('span');
+                            sylSpan.className = `syl-${i % 2}`;
+                            sylSpan.innerText = syl;
+                            wordSpan.appendChild(sylSpan);
+                        });
+
+                        if (trailPunc) {
+                            let pSpan = document.createElement('span');
+                            pSpan.innerText = trailPunc;
+                            wordSpan.appendChild(pSpan);
+                        }
+
+                        // Manuelles Antippen (funktioniert während des Lesens/Auswendigübens)
+                        wordSpan.onclick = function() {
+                            if (isReadingActive) {
+                                let idx = parseInt(this.dataset.index);
+                                // Wenn man auf das aktive Wort tippt, zählt es als gelesen und springt weiter
+                                if (idx === currentWordIndex) {
+                                    if (idx + 1 < wordElements.length) {
+                                        setWordActive(idx + 1);
+                                    } else {
+                                        wordElements[idx].classList.add('read');
+                                        finishReading();
+                                    }
+                                } else {
+                                    setWordActive(idx);
+                                    scrollToLineCentered(this.closest('.story-line'));
+                                }
+                            }
+                        };
+
+                        lineDiv.appendChild(wordSpan);
+                        wordElements.push(wordSpan);
+                        globalWordIndex++;
+                    });
+                    stanzaDiv.appendChild(lineDiv);
+                });
+                container.appendChild(stanzaDiv);
+            });
+
+            // Wörterbuch
+            const dictContainer = document.getElementById('dict-content');
+            dictContainer.innerHTML = '';
+            for (let [word, meaning] of Object.entries(poem.dict)) {
+                let entry = document.createElement('div');
+                entry.className = 'dict-entry';
+                entry.innerHTML = `<span class="dict-word">${word}:</span> ${meaning}`;
+                dictContainer.appendChild(entry);
+            }
+
+            // Buttons zurücksetzen
+            document.getElementById('time').innerText = '0';
+            document.getElementById('btn-start').style.display = 'inline-block';
+            document.getElementById('btn-listen').style.display = 'inline-block';
+            document.getElementById('btn-stop').style.display = 'none';
+            currentWordIndex = -1;
+            ttsCurrentWordIndex = -1;
+
+            window.scrollTo(0, 0);
+            showPage('reader-page');
+        };
+
+        // --- ZUVERLÄSSIGES SCROLLEN ---
+        function scrollToLineCentered(lineEl) {
+            if (!lineEl) return;
+            setTimeout(() => {
+                const rect = lineEl.getBoundingClientRect();
+                const elementTop = rect.top + window.scrollY;
+                const offsetPosition = elementTop - (window.innerHeight / 2) + (rect.height / 2);
+
+                try {
+                    window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+                } catch(e) {
+                    window.scrollTo(0, offsetPosition);
+                }
+            }, 50);
+        }
+
+        // --- VORLESEN (TTS) MIT HIGHLIGHTING & FALLBACK ---
+        window.toggleTTS = function() {
+            let btnListen = document.getElementById('btn-listen');
+
+            if (isTTSPlaying) {
+                stopAllAudio();
+            } else {
+                if (!currentPoem) return;
+
+                currentActiveLine = null;
+                let utterance = new SpeechSynthesisUtterance(window.ttsText);
+                utterance.lang = 'de-DE';
+                utterance.rate = 0.85;
+
+                ttsBoundaryFired = false;
+
+                utterance.onstart = function() {
+                    setTimeout(() => {
+                        if (!ttsBoundaryFired) startTTSFallback();
+                    }, 600);
+                };
+
+                utterance.onboundary = function(event) {
+                    if (event.name !== 'word') return;
+                    ttsBoundaryFired = true;
+
+                    let matchIndex = -1;
+                    for (let i = window.ttsWordMap.length - 1; i >= 0; i--) {
+                        if (window.ttsWordMap[i].charIndex <= event.charIndex) {
+                            matchIndex = window.ttsWordMap[i].wordIndex;
+                            break;
+                        }
+                    }
+                    if (matchIndex !== -1 && matchIndex !== ttsCurrentWordIndex) {
+                        highlightAndScrollTTS(matchIndex);
+                    }
+                };
+
+                utterance.onend = stopAllAudio;
+
+                window.speechSynthesis.speak(utterance);
+                isTTSPlaying = true;
+                btnListen.innerHTML = '🔇 Stopp';
+            }
+        };
+
+        function startTTSFallback() {
+            let startTime = Date.now();
+            let msPerChar = 95;
+
+            ttsFallbackInterval = setInterval(() => {
+                if (!isTTSPlaying) {
+                    clearInterval(ttsFallbackInterval);
+                    return;
+                }
+
+                let elapsed = Date.now() - startTime;
+                let estimatedCharIndex = Math.floor(elapsed / msPerChar);
+
+                let matchIndex = -1;
+                for (let i = window.ttsWordMap.length - 1; i >= 0; i--) {
+                    if (window.ttsWordMap[i].charIndex <= estimatedCharIndex) {
+                        matchIndex = window.ttsWordMap[i].wordIndex;
+                        break;
+                    }
+                }
+
+                if (matchIndex !== -1 && matchIndex !== ttsCurrentWordIndex && matchIndex < wordElements.length) {
+                    highlightAndScrollTTS(matchIndex);
+                }
+
+                if (matchIndex >= wordElements.length - 1) {
+                    clearInterval(ttsFallbackInterval);
+                }
+            }, 200);
+        }
+
+        function highlightAndScrollTTS(index) {
+            if (ttsCurrentWordIndex >= 0 && ttsCurrentWordIndex < wordElements.length) {
+                wordElements[ttsCurrentWordIndex].classList.remove('active');
+            }
+            ttsCurrentWordIndex = index;
+
+            if (index < wordElements.length) {
+                let activeEl = wordElements[index];
+                activeEl.classList.add('active');
+
+                let lineEl = activeEl.closest('.story-line');
+                if (lineEl !== currentActiveLine) {
+                    currentActiveLine = lineEl;
+                    scrollToLineCentered(lineEl);
+                }
+            }
+        }
+
+        function stopAllAudio() {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            isTTSPlaying = false;
+            clearInterval(ttsFallbackInterval);
+
+            let listenBtn = document.getElementById('btn-listen');
+            if (listenBtn) listenBtn.innerHTML = '🔊 Vorhören';
+
+            if (ttsCurrentWordIndex >= 0 && ttsCurrentWordIndex < wordElements.length) {
+                wordElements[ttsCurrentWordIndex].classList.remove('active');
+            }
+            ttsCurrentWordIndex = -1;
+
+            if (!isReadingActive) {
+                currentActiveLine = null;
+            }
+        }
+
+        // --- SPRACHERKENNUNG ---
+        function initSpeechRecognition() {
+            const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognitionAPI) {
+                console.warn("Browser unterstützt keine automatische Worterkennung.");
+                return;
+            }
+
+            if (!recognition) {
+                try {
+                    recognition = new SpeechRecognitionAPI();
+                    recognition.continuous = true;
+                    recognition.interimResults = true;
+                    recognition.lang = 'de-DE';
+
+                    recognition.onstart = function() { isRecognizing = true; };
+
+                    recognition.onresult = function(event) {
+                        if (currentWordIndex < 0 || currentWordIndex >= wordElements.length) return;
+
+                        let interimTranscript = '';
+                        for (let i = event.resultIndex; i < event.results.length; ++i) {
+                            interimTranscript += event.results[i][0].transcript + ' ';
+                        }
+
+                        let spokenWords = interimTranscript
+                            .toLowerCase()
+                            .replace(/[.,!?:;„“"']/g, '')
+                            .split(/\s+/)
+                            .filter(Boolean);
+
+                        let advanced = false;
+                        while (currentWordIndex < wordElements.length) {
+                            let expectedWord = wordElements[currentWordIndex].dataset.clean;
+                            let acceptedForms = speechAliases[expectedWord] || [expectedWord];
+
+                            let matchFound = spokenWords.some(w =>
+                                acceptedForms.some(form =>
+                                    w === form ||
+                                    w.includes(form) ||
+                                    (form.includes(w) && w.length > 3)
+                                )
+                            );
+
+                            if (matchFound) {
+                                wordElements[currentWordIndex].classList.add('read');
+                                currentWordIndex++;
+                                advanced = true;
+                            } else {
+                                break;
+                            }
+                        }
+
+                        if (advanced) {
+                            if (currentWordIndex < wordElements.length) {
+                                setWordActive(currentWordIndex);
+                            } else {
+                                finishReading();
+                            }
+                        }
+                    };
+
+                    recognition.onend = function() {
+                        isRecognizing = false;
+                        if (isReadingActive) {
+                            setTimeout(() => {
+                                if (!isRecognizing && isReadingActive) {
+                                    try { recognition.start(); } catch(e) {}
+                                }
+                            }, 300);
+                        }
+                    };
+                } catch(e) {
+                    console.error("Fehler beim Vorbereiten der Spracherkennung:", e);
+                }
+            }
+
+            if (recognition && !isRecognizing) {
+                try { recognition.start(); } catch(e) { console.error("Konnte Mikrofon nicht starten", e); }
+            }
+        }
+
+        // --- WORTHERVORHEBUNG (SELBER LESEN) ---
+        function setWordActive(index) {
+            document.querySelectorAll('.word.active').forEach(el => el.classList.remove('active'));
+            currentWordIndex = index;
+
+            for (let i = 0; i < index; i++) {
+                wordElements[i].classList.add('read');
+            }
+
+            if (index < wordElements.length) {
+                let activeEl = wordElements[index];
+                activeEl.classList.add('active');
+
+                let lineEl = activeEl.closest('.story-line');
+                if (lineEl !== currentActiveLine) {
+                    currentActiveLine = lineEl;
+                    scrollToLineCentered(lineEl);
+                }
+            }
+        }
+
+        // --- START / STOP ---
+        document.getElementById('btn-start').onclick = () => {
+            stopAllAudio();
+            currentActiveLine = null;
+
+            isReadingActive = true;
+            secondsElapsed = 0;
+            document.getElementById('time').innerText = secondsElapsed;
+
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                document.getElementById('time').innerText = secondsElapsed;
+            }, 1000);
+
+            document.getElementById('btn-start').style.display = 'none';
+            document.getElementById('btn-listen').style.display = 'none';
+            document.getElementById('btn-stop').style.display = 'inline-block';
+
+            setWordActive(0);
+            initSpeechRecognition();
+        };
+
+        document.getElementById('btn-stop').onclick = () => finishReading();
+
+        function stopReading() {
+            isReadingActive = false;
+            clearInterval(timerInterval);
+            if (recognition && isRecognizing) {
+                try { recognition.stop(); } catch(e) {}
+            }
+        }
+
+        function finishReading() {
+            stopReading();
+
+            let readWords = 0;
+            wordElements.forEach(el => {
+                el.classList.remove('active');
+                if (el.classList.contains('read')) {
+                    readWords++;
+                } else {
+                    el.classList.add('wrong');
+                }
+            });
+
+            let percentage = (readWords / wordElements.length) * 100;
+            document.getElementById('result-time').innerText = secondsElapsed;
+
+            let scoreText = "";
+            let stars = "";
+            if (percentage >= 90) {
+                scoreText = "Perfekt! Du bist ein Gedicht-Profi!";
+                stars = "⭐⭐⭐";
+            } else if (percentage >= 60) {
+                scoreText = "Gut gemacht! Das klappt schon richtig toll.";
+                stars = "⭐⭐";
+            } else {
+                scoreText = "Schon ganz gut! Übe noch ein bisschen weiter.";
+                stars = "⭐";
+            }
+
+            document.getElementById('score-display').innerText = scoreText;
+            document.getElementById('stars-display').innerText = stars;
+
+            setTimeout(() => {
+                window.scrollTo(0, 0);
+                showPage('result-page');
+            }, 1800);
+        }
+    </script>
+</body>
+</html>
